@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2>Create Bill</h2>
+        <p class="page-subtitle">
+            Name your bill and start adding participants and items.
+        </p>
+    </div>
+</div>
+
+<div class="create-bill-wrapper">
+    <div class="card create-bill-card">
+        <form method="POST">
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                <label for="bill-name">Bill name</label>
+                {{ form.name(class="input", id="bill-name", placeholder="e.g. Goa Trip, Flat Rent, Birthday Party") }}
+            </div>
+
+            <p class="helper-text">
+                You’ll be able to add participants and split items on the next screen.
+            </p>
+
+            <div class="create-bill-actions">
+                <a href="{{ url_for('dashboard.dashboard_home') }}" class="btn secondary">
+                    Cancel
+                </a>
+                {{ form.submit(class="btn primary", value="Create Bill") }}
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

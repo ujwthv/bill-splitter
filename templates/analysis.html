@@ -1,0 +1,91 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2>Analysis</h2>
+        <p class="page-subtitle">
+            Overview of your shared expenses, bills and participants.
+        </p>
+    </div>
+    <a href="{{ url_for('bills.create_bill') }}" class="btn primary">
+        + Create Bill
+    </a>
+</div>
+
+<div class="summary-grid" style="margin-bottom: 1.5rem;">
+    <div class="summary-chip">
+        <span class="summary-label">Total spent</span>
+        <span class="summary-value">
+            ₹{{ "%.2f"|format(total_spent) }}
+        </span>
+    </div>
+    <div class="summary-chip">
+        <span class="summary-label">Bills</span>
+        <span class="summary-value">
+            {{ total_bills }}
+        </span>
+    </div>
+    <div class="summary-chip">
+        <span class="summary-label">Unique participants</span>
+        <span class="summary-value">
+            {{ total_participants }}
+        </span>
+    </div>
+</div>
+
+{% if bills|length == 0 %}
+    <div class="empty-state">
+        <div class="empty-icon">💸</div>
+        <h3>No bills yet</h3>
+        <p>Create your first bill to start splitting expenses with friends.</p>
+        <a href="{{ url_for('bills.create_bill') }}" class="btn secondary">
+            Create your first bill
+        </a>
+    </div>
+{% else %}
+    <div class="charts-grid">
+        <div class="card chart-card">
+            <div class="card-header">
+                <h3>Spending per bill</h3>
+                <span class="badge">Bar chart</span>
+            </div>
+            <canvas id="billTotalsChart"
+                    data-labels='{{ bill_labels|tojson }}'
+                    data-values='{{ bill_values|tojson }}'>
+            </canvas>
+        </div>
+
+        <div class="card chart-card">
+            <div class="card-header">
+                <h3>Who owes how much</h3>
+                <span class="badge">Doughnut</span>
+            </div>
+            <canvas id="participantTotalsChart"
+                    data-labels='{{ participant_labels|tojson }}'
+                    data-values='{{ participant_values|tojson }}'>
+            </canvas>
+        </div>
+    </div>
+
+    <h3 style="margin-top: 1.8rem; margin-bottom: 0.6rem;">All bills</h3>
+    <div class="bill-grid">
+        {% for b in bills %}
+        <div class="bill-card">
+            <div class="bill-card-body">
+                <h3 class="bill-card-title">{{ b.name }}</h3>
+                <p class="bill-card-meta">
+                    Bill #{{ b.id }} · ₹{{ "%.2f"|format(bill_values[loop.index0]) }}
+                </p>
+            </div>
+            <div class="bill-card-footer">
+                <a href="{{ url_for('bills.view_bill', bill_id=b.id) }}" class="btn primary">
+                    View
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Bill Splitter</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Global styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- QR code library (for bill sharing) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+
+    <!-- Chart.js for dashboard analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+
+    <!-- Theme handling (dark / light) -->
+    <script src="{{ url_for('static', filename='js/theme.js') }}" defer></script>
+
+    <!-- App scripts -->
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/bill.js') }}" defer></script>
+</head>
+<body>
+<nav>
+    {% if current_user.is_authenticated %}
+        <a href="{{ url_for('dashboard.dashboard_home') }}">Dashboard</a>
+        <a href="{{ url_for('dashboard.dashboard_analysis') }}">Analysis</a>
+        <a href="{{ url_for('auth.logout') }}">Logout</a>
+        <button id="theme-toggle" class="theme-toggle-btn" type="button">
+            🌙 Dark
+        </button>
+    {% endif %}
+</nav>
+
+
+
+<div class="container">
+    {% block content %}{% endblock %}
+</div>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2>Your Bills</h2>
+        <p class="page-subtitle">
+            Quick access to all your bills.
+        </p>
+    </div>
+    <a href="{{ url_for('bills.create_bill') }}" class="btn primary">
+        + Create Bill
+    </a>
+</div>
+
+{% if bills|length == 0 %}
+    <div class="empty-state">
+        <div class="empty-icon">💸</div>
+        <h3>No bills yet</h3>
+        <p>Create your first bill to start splitting expenses with friends.</p>
+        <a href="{{ url_for('bills.create_bill') }}" class="btn secondary">
+            Create your first bill
+        </a>
+    </div>
+{% else %}
+    <div class="bill-grid">
+        {% for b in bills %}
+        <div class="bill-card">
+            <div class="bill-card-body">
+                <h3 class="bill-card-title">{{ b.name }}</h3>
+                <p class="bill-card-meta">
+                    Bill #{{ b.id }}
+                </p>
+            </div>
+            <div class="bill-card-footer">
+                <a href="{{ url_for('bills.view_bill', bill_id=b.id) }}" class="btn primary">
+                    View
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+{% endblock %}

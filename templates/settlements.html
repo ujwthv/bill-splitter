@@ -1,0 +1,35 @@
+{% extends "layout.html" %}
+{% block content %}
+<h2>Settlement Summary — {{ bill.name }}</h2>
+<p class="page-subtitle" style="margin-bottom: 1.4rem;">
+    Optimized list of payments required to settle the bill completely.
+</p>
+
+<div class="card">
+    {% if settlements|length == 0 %}
+        <h3 style="margin-bottom: 0.4rem;">🎉 Nothing to settle!</h3>
+        <p>All balances are even — no participant owes or is owed money.</p>
+    {% else %}
+        <h3 style="margin-bottom: 1rem;">💰 Suggested Payments</h3>
+        <ul class="settlement-list">
+            {% for s in settlements %}
+            <li>
+                <span>
+                    <strong>{{ s.payer }}</strong>
+                    pays
+                    <strong>₹{{ "%.2f"|format(s.amount) }}</strong>
+                    to
+                    <strong>{{ s.receiver }}</strong>
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+
+<div style="display:flex; justify-content:space-between; margin-top:1.6rem;">
+    <a href="{{ url_for('bills.view_bill', bill_id=bill.id) }}" class="btn secondary">← Back to Bill</a>
+    <button onclick="window.print()" class="btn primary">🖨 Print / Save as PDF</button>
+</div>
+
+{% endblock %}

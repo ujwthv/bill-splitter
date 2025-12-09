@@ -1,0 +1,244 @@
+{% extends "layout.html" %}
+{% block content %}
+<h2>{{ bill.name }}</h2>
+
+<div class="summary-grid">
+    <div class="summary-chip">
+        <span class="summary-label">Total amount</span>
+        <span class="summary-value">
+            ₹{{ "%.2f"|format(total_cost) }}
+        </span>
+    </div>
+    <div class="summary-chip">
+        <span class="summary-label">Items</span>
+        <span class="summary-value">
+            {{ total_items }}
+        </span>
+    </div>
+    <div class="summary-chip">
+        <span class="summary-label">Participants</span>
+        <span class="summary-value">
+            {{ participants|length }}
+        </span>
+    </div>
+</div>
+
+<div class="bill-layout">
+
+    <!-- Left column: participants + add item -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h3>Add Participant</h3>
+                <span class="badge">Bill members</span>
+            </div>
+
+            <form method="POST" action="{{ url_for('bills.add_participant', bill_id=bill.id) }}" class="form-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label>Name or email</label>
+                    <input type="text" name="participant_name" placeholder="e.g. shreya, ujwala@gmail.com" required class="input">
+                </div>
+                <button type="submit" class="btn secondary">Add Participant</button>
+            </form>
+
+            {% if participants|length == 0 %}
+                <p style="margin-top:0.7rem;font-size:0.88rem;color:#6b7280;">
+                    No participants yet. Add at least one to start splitting items.
+                </p>
+            {% else %}
+                <p style="margin-top:0.8rem;font-size:0.85rem;color:#6b7280;">
+                    Current participants:
+                    {% for p in participants %}
+                        <strong>{{ p.name }}</strong>{% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </p>
+            {% endif %}
+        </div>
+
+        <div class="card" style="margin-top: 1rem;">
+            <div class="card-header">
+                <h3>Add Item</h3>
+                <span class="badge">Equal split</span>
+            </div>
+
+            <form method="POST" class="form-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label>Item name</label>
+                    <input type="text" name="item_name" placeholder="e.g. hotel, pasta, cab" required class="input">
+                </div>
+
+                <div class="form-group">
+                    <label>Cost</label>
+                    <input type="number" name="cost" step="0.01" placeholder="e.g. 300" required class="input">
+                </div>
+
+                <div class="form-group">
+                    <label>Who paid?</label>
+                    <select name="payer_id" class="input" required>
+                        <option value="">Select payer</option>
+                        {% for p in participants %}
+                            <option value="{{ p.id }}">{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="participants-box">
+                    <p>Participants to split this item:</p>
+                    {% for p in participants %}
+                    <label class="checkbox-inline">
+                        <input type="checkbox" name="participants" value="{{ p.id }}"> {{ p.name }}
+                    </label>
+                    {% endfor %}
+                    {% if participants|length == 0 %}
+                        <p style="font-size: 0.85rem; color:#6b7280;">(Add participants above first)</p>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn primary" {% if participants|length == 0 %}disabled{% endif %}>
+                    Add
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right column: items + balances + share -->
+    <div>
+        <!-- Items -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Items</h3>
+                <span class="badge">Per item split</span>
+            </div>
+            <ul class="items-list">
+                {% for item in items %}
+                <li>
+                    <div class="item-main">
+                        <span class="item-name">{{ item.name }}</span>
+                        <span class="item-meta">
+                            ₹{{ "%.2f"|format(item.cost) }}
+                            {% if item.payer_id and participant_map.get(item.payer_id) %}
+                                · Paid by: {{ participant_map[item.payer_id].name }}
+                            {% endif %}
+                            {% if item_participants[item.id] %}
+                                · Shared by:
+                                {{ item_participants[item.id] | join(", ") }}
+                            {% else %}
+                                · Not assigned to any participant
+                            {% endif %}
+                        </span>
+                    </div>
+                    <form method="POST" action="{{ url_for('bills.delete_item', bill_id=bill.id, item_id=item.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn danger">Delete</button>
+                    </form>
+                </li>
+                {% else %}
+                <li>
+                    <div class="item-main">
+                        <span class="item-name">No items yet.</span>
+                        <span class="item-meta">Add an item on the left to get started.</span>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Balances + breakdown -->
+        <div class="card" style="margin-top: 1rem;">
+            <div class="card-header">
+                <h3>Balances</h3>
+                <span class="badge">Net position</span>
+            </div>
+
+            <ul class="balances-list">
+                {% for pid, bal in balances.items() %}
+                <li>
+                    <div>
+                        <span class="balance-name">{{ participant_map[pid].name }}</span>
+                        <div style="font-size:0.8rem;color:#9ca3af;">
+                            Paid: ₹{{ "%.2f"|format(paid_amount[pid]) }}
+                            · Share: ₹{{ "%.2f"|format(share_amount[pid]) }}
+                        </div>
+                    </div>
+                    <span>
+                        {% if bal > 0 %}
+                            <span class="balance-amount">owes ₹{{ "%.2f"|format(bal) }}</span>
+                        {% elif bal < 0 %}
+                            <span class="balance-amount">should receive ₹{{ "%.2f"|format(-bal) }}</span>
+                        {% else %}
+                            <span class="balance-amount">settled</span>
+                        {% endif %}
+                        {% if total_cost > 0 %}
+                            <span class="percent-pill">
+                                {{ "%.1f"|format(percentages[pid]) }}%
+                            </span>
+                        {% endif %}
+                    </span>
+                </li>
+                {% else %}
+                <li>
+                    <span class="balance-name">No participants yet.</span>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <div style="text-align:right; margin-top:1rem;">
+                <a href="{{ url_for('bills.bill_settlements', bill_id=bill.id) }}" class="btn primary">
+                    View Settlement Summary →
+                </a>
+            </div>
+        </div>
+
+        <!-- Suggested payments (mini settlements) -->
+        <div class="card" style="margin-top: 1rem;">
+            <div class="card-header">
+                <h3>Suggested payments</h3>
+                <span class="badge">Who pays whom</span>
+            </div>
+            {% if settlements_preview %}
+                <ul class="balances-list">
+                    {% for s in settlements_preview %}
+                    <li>
+                        <span class="balance-name">
+                            {{ s.payer }} → {{ s.receiver }}
+                        </span>
+                        <span class="balance-amount">
+                            ₹{{ "%.2f"|format(s.amount) }}
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p style="font-size:0.85rem;color:#6b7280;margin:0.3rem 0;">
+                    Everyone is settled. No payments needed.
+                </p>
+            {% endif %}
+        </div>
+
+        <div style="text-align:right; margin-top:0.8rem;">
+            <a href="{{ url_for('bills.bill_pdf', bill_id=bill.id) }}" class="btn secondary">
+                ⬇ Download PDF
+            </a>
+        </div>
+
+        <!-- Share / QR -->
+        <div class="card" style="margin-top: 1rem;">
+            <div class="card-header">
+                <h3>Share this bill</h3>
+                <span class="badge">QR code</span>
+            </div>
+            <p style="font-size:0.85rem;color:#6b7280;margin-bottom:0.6rem;">
+                Scan this QR code on another device to open this bill.
+            </p>
+            <div id="bill-qr" data-url="{{ bill_url }}" style="display:flex;justify-content:center;padding:0.5rem;"></div>
+            <p style="font-size:0.78rem;color:#9ca3af;margin-top:0.4rem;word-break:break-all;">
+                {{ bill_url }}
+            </p>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
